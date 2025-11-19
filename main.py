@@ -5,7 +5,8 @@ import os
 from config import load_env, load_channels_config
 from youtube_source import YouTubeChannelSource
 from summarizer_openai import OpenAISummarizer
-from agent import MarketContentAgent
+from agent import MarketContentAgent, SingleVideoAgent
+import sys
 
 
 def build_sources() -> list:
@@ -37,12 +38,19 @@ def main():
     summarizer = OpenAISummarizer(model="gpt-4.1-mini")
     sources = build_sources()
 
-    agent = MarketContentAgent(
-        sources=sources,
-        summarizer=summarizer,
-        state_path="state.json",
-    )
-    agent.run()
+    if len(sys.argv) > 1:
+        # Process single video from command line argument
+        youtube_url = sys.argv[1]
+        agent = SingleVideoAgent(summarizer=summarizer)
+        agent.run(youtube_url)
+    else:
+        # Normal operation
+        agent = MarketContentAgent(
+            sources=sources,
+            summarizer=summarizer,
+            state_path="state.json",
+        )
+        agent.run()
 
 
 if __name__ == "__main__":

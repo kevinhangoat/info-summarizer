@@ -42,7 +42,44 @@ class YouTubeChannelSource(ContentSource):
     @staticmethod
     def _iso_to_dt(s: str) -> datetime:
         return datetime.fromisoformat(s.replace("Z", "+00:00"))
+    
+    def fetch_video_details(self, video_id: str) -> Optional[ContentItem]:
+        """
+        Fetch video details for a single video ID.
+        """
+        request = self.youtube.videos().list(
+            part="snippet,contentDetails",
+            id=video_id,
+        )
+        response = request.execute()
 
+        items = response.get("items", [])
+        if not items:
+            return None
+
+        item = items[0]
+        snippet = item["snippet"]
+        published_at_str = snippet["publishedAt"]
+        published_at = self._iso_to_dt(published_at_str)
+        title = snippet["title"]
+        url = f"https://www.youtube.com/watch?v={video_id}"
+
+        transcript_text = self._get_transcript_text(video_id)
+        if not transcript_text:
+            return None
+
+        content_item = ContentItem(
+            id=video_id,
+            title=title,
+            url=url,
+            creator=self.channel_name,
+            platform="youtube",
+            published_at=published_at,
+            text=transcript_text,
+            metadata={"published_at_raw": published_at_str},
+        )
+        return content_item
+    
     def fetch_new_items(
         self,
         last_state: Optional[Dict],

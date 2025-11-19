@@ -5,6 +5,48 @@ import os
 from typing import List, Dict
 
 from interfaces import ContentSource, Summarizer
+from youtube_source import YouTubeChannelSource
+import re
+
+class SingleVideoAgent:
+    def __init__(self, summarizer: Summarizer):
+        self.summarizer = summarizer
+
+    def run(self, video_url: str):
+        """
+        Summarize a single YouTube video given its URL.
+        """
+        
+        # Extract video info using YouTube API
+        source = YouTubeChannelSource(channel_id="", channel_name="", api_key=os.getenv("YOUTUBE_API_KEY", ""))
+        video_id = self._extract_video_id(video_url)
+        
+        if not video_id:
+            print("Invalid YouTube URL")
+            return
+        
+        # Fetch video details
+        item = source.fetch_video_details(video_id)
+        
+        if item:
+            print(f"\n--- Video: {item.title} ({item.url}) ---")
+            summary = self.summarizer.summarize(item)
+            print(summary)
+            print("\n" + "=" * 80)
+        else:
+            print("Could not fetch video details")
+    
+    def _extract_video_id(self, url: str) -> str:
+        """Extract video ID from various YouTube URL formats."""
+        patterns = [
+            r'(?:youtube\.com\/watch\?v=|youtu\.be\/)([^&\n?#]+)',
+            r'youtube\.com\/embed\/([^&\n?#]+)',
+        ]
+        for pattern in patterns:
+            match = re.search(pattern, url)
+            if match:
+                return match.group(1)
+        return ""
 
 
 class MarketContentAgent:
