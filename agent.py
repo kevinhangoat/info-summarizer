@@ -33,6 +33,12 @@ class SingleVideoAgent:
             summary = self.summarizer.summarize(item)
             print(summary)
             print("\n" + "=" * 80)
+
+            os.makedirs("history", exist_ok=True)
+            slug = re.sub(r"\W+", "_", item.title).strip("_") or "video"
+            history_path = os.path.join("history", f"{slug}.txt")
+            with open(history_path, "w", encoding="utf-8") as f:
+                f.write(f"{item.url}\n\n{summary}\n")
         else:
             print("Could not fetch video details")
     
